@@ -21,7 +21,11 @@ final class Condition
      */
     public static function checkParams(array $params): void
     {
-        Params::expectAtLeast(2, 'a field and at least one value', $params);
+        if (count($params) < 2 || !Params::isFieldName($params[0])) {
+            throw InvalidRuleException::invalidParams(
+                'a field name (not empty, no surrounding whitespace) and at least one value'
+            );
+        }
     }
 
     /**

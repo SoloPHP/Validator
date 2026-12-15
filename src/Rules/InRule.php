@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Solo\Validator\Rules;
 
 use Solo\Validator\Field;
+use Solo\Validator\InvalidRuleException;
 use Solo\Validator\ParameterizedRule;
 use Solo\Validator\RuleInterface;
 use Solo\Validator\Value;
@@ -16,7 +17,9 @@ final class InRule implements RuleInterface, ParameterizedRule
 {
     public function checkParams(array $params): void
     {
-        Params::expectAtLeast(1, 'at least one value', $params);
+        if ($params === []) {
+            throw InvalidRuleException::invalidParams('at least one value');
+        }
     }
 
     public function validate(mixed $value, array $params, Field $field): ?array

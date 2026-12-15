@@ -23,6 +23,8 @@ final class MinValueRule implements RuleInterface, ParameterizedRule
     {
         $number = Value::toNumber($value);
 
-        return $number !== null && $number >= (float)$params[0] ? null : ['rule' => 'min_value', 'params' => $params];
+        return $number !== null && $number >= Value::toNumber($params[0])
+            ? null
+            : ['rule' => 'min_value', 'params' => $params];
     }
 }

@@ -15,6 +15,7 @@ use Solo\Validator\WholeArgumentRule;
  * parses as a date/time; not an impossible date ('2024-02-31') nor a time of
  * day spelled in digits ('1230'). date:Y-m-d - a string, or an int, written
  * exactly in that format, again without rolling an impossible date over.
+ * Neither reads a string with a NUL byte.
  */
 final class DateRule implements RuleInterface, WholeArgumentRule
 {
@@ -34,7 +35,7 @@ final class DateRule implements RuleInterface, WholeArgumentRule
         if (is_int($value)) {
             return true;
         }
-        if (!is_string($value) || $value === '') {
+        if (!self::isReadable($value)) {
             return false;
         }
 
@@ -54,7 +55,7 @@ final class DateRule implements RuleInterface, WholeArgumentRule
         if (is_int($value)) {
             $value = (string)$value;
         }
-        if (!is_string($value) || $value === '') {
+        if (!self::isReadable($value)) {
             return false;
         }
 
@@ -68,6 +69,18 @@ final class DateRule implements RuleInterface, WholeArgumentRule
         // format has parse-only characters (! | ? * # +) formatting cannot repeat.
         return $parsed->format($format) === $value
             || strpbrk(preg_replace('/\\\\./s', '', $format) ?? $format, '!|?*#+') !== false;
+    }
+
+    /**
+     * A non-empty string without a NUL byte. createFromFormat() throws
+     * ValueError on one, and the free-form parser skips it: it reads
+     * "2024-01\0-15" as 1 January at UTC-15:00.
+     *
+     * @phpstan-assert-if-true non-empty-string $value
+     */
+    private static function isReadable(mixed $value): bool
+    {
+        return is_string($value) && $value !== '' && !str_contains($value, "\0");
     }
 
     /**

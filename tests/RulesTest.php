@@ -93,6 +93,7 @@ final class RulesTest extends TestCase
         yield 'uuid: valid' => ['uuid', '550e8400-e29b-41d4-a716-446655440000', null];
         yield 'uuid: upper case' => ['uuid', '550E8400-E29B-41D4-A716-446655440000', null];
         yield 'uuid: invalid' => ['uuid', 'not-a-uuid', ['rule' => 'uuid']];
+        yield 'uuid: trailing newline' => ['uuid', "550e8400-e29b-41d4-a716-446655440000\n", ['rule' => 'uuid']];
         yield 'uuid: int' => ['uuid', 12345, ['rule' => 'uuid']];
 
         yield 'phone: international' => ['phone', '+14155552671', null];
@@ -113,6 +114,7 @@ final class RulesTest extends TestCase
         yield 'date: empty string' => ['date', '', ['rule' => 'date']];
         yield 'date: float' => ['date', 1.5, ['rule' => 'date']];
         yield 'date: garbage' => ['date', 'not-a-date', ['rule' => 'date']];
+        yield 'date: NUL byte' => ['date', "2024-01\0-15", ['rule' => 'date']];
         yield 'date format: match' => ['date:Y-m-d', '2024-01-15', null];
         yield 'date format: other order' => ['date:Y-m-d', '15-01-2024', ['rule' => 'date_format', 'params' => ['Y-m-d']]];
         yield 'date format: impossible' => ['date:Y-m-d', '2024-02-31', ['rule' => 'date_format', 'params' => ['Y-m-d']]];
@@ -121,6 +123,11 @@ final class RulesTest extends TestCase
         yield 'date format: escaped literal' => ['date:Y-m-d\TH:i:sP', '2024-01-15T10:30:00+00:00', null];
         yield 'date format: parse-only reset' => ['date:!Y-m-d', '2024-01-15', null];
         yield 'date format: int' => ['date:Ymd', 20240115, null];
+        yield 'date format: NUL byte' => [
+            'date:Y-m-d',
+            "2024-01-15\0",
+            ['rule' => 'date_format', 'params' => ['Y-m-d']],
+        ];
         yield 'date format: with a comma' => ['date:D, d M Y', 'Mon, 15 Jan 2024', null];
         yield 'date format: comma kept in params' => [
             'date:D, d M Y',
@@ -218,9 +225,31 @@ final class RulesTest extends TestCase
         yield 'min_value: below' => ['min_value:18', 15, ['rule' => 'min_value', 'params' => ['18']]];
         yield 'min_value: not a number' => ['min_value:18', 'abc', ['rule' => 'min_value', 'params' => ['18']]];
         yield 'min_value: overflow to INF' => ['min_value:1', '1e400', ['rule' => 'min_value', 'params' => ['1']]];
+        yield 'min_value: integer below a large limit' => [
+            'min_value:9007199254740993',
+            9007199254740992,
+            ['rule' => 'min_value', 'params' => ['9007199254740993']],
+        ];
+        yield 'min_value: exponent' => ['min_value:1e3', '1000', null];
+        yield 'min_value: equal beyond the integer range' => [
+            'min_value:18446744073709551616',
+            '018446744073709551616',
+            null,
+        ];
+        yield 'max_value: equal beyond the integer range' => [
+            'max_value:+18446744073709551616',
+            '18446744073709551616',
+            null,
+        ];
         yield 'max_value: INF' => ['max_value:1', -INF, ['rule' => 'max_value', 'params' => ['1']]];
         yield 'max_value: below' => ['max_value:100', 99, null];
         yield 'max_value: above' => ['max_value:100', '100.5', ['rule' => 'max_value', 'params' => ['100']]];
+        yield 'max_value: integer string above a large limit' => [
+            'max_value:9007199254740992',
+            '9007199254740993',
+            ['rule' => 'max_value', 'params' => ['9007199254740992']],
+        ];
+        yield 'max_value: equal large integers' => ['max_value:9007199254740993', '9007199254740993', null];
     }
 
     /**
@@ -269,6 +298,9 @@ final class RulesTest extends TestCase
         yield 'required_if: "off" is not true' => [['vip' => 'off'], ['note' => 'required_if:vip,true'], []];
         yield 'required_if: absent is null' => [[], ['name' => 'required_if:type,null'], [
             'name' => [$error('required_if', 'type', 'null')],
+        ]];
+        yield 'required_if: match an empty string' => [['type' => ''], ['name' => 'required_if:type,'], [
+            'name' => [$error('required_if', 'type', '')],
         ]];
         yield 'required_if: runs under nullable' => [
             ['type' => 'company', 'name' => ''],

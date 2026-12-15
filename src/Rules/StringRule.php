@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Solo\Validator\Rules;
 
 use Solo\Validator\Field;
-use Solo\Validator\RuleInterface;
 
-final class StringRule implements RuleInterface
+final class StringRule extends ParameterlessRule
 {
     public function validate(mixed $value, array $params, Field $field): ?array
     {

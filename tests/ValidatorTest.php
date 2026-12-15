@@ -89,6 +89,10 @@ final class ValidatorTest extends TestCase
      */
     public static function invalidParams(): iterable
     {
+        foreach (['nullable', 'required', 'present', 'filled', 'string', 'integer', 'numeric', 'boolean', 'email', 'uuid'] as $name) {
+            yield "{$name}: unexpected parameter" => ["{$name}:false", "Invalid rule '{$name}:false': expects no parameters."];
+        }
+
         $size = 'expects one non-negative integer and an optional unit (bytes).';
         yield 'min: not a number' => ['min:abc', "Invalid rule 'min:abc': {$size}"];
         yield 'max: missing' => ['max', "Invalid rule 'max': {$size}"];
@@ -107,16 +111,32 @@ final class ValidatorTest extends TestCase
         yield 'phone: unknown region' => ['phone:XX', "Invalid rule 'phone:XX': expects an optional region code such as US."];
         yield 'required_if: no value' => [
             'required_if:type',
-            "Invalid rule 'required_if:type': expects a field and at least one value.",
+            "Invalid rule 'required_if:type': expects a field name (not empty, no surrounding whitespace) and at least one value.",
         ];
-        yield 'required_without: no field' => ['required_without', "Invalid rule 'required_without': expects at least one field."];
+        yield 'required_if: empty field' => [
+            'required_if:,company',
+            "Invalid rule 'required_if:,company': expects a field name (not empty, no surrounding whitespace) and at least one value.",
+        ];
+        yield 'required_with_all: trailing comma' => [
+            'required_with_all:email,',
+            "Invalid rule 'required_with_all:email,': expects one or more field names (not empty, no surrounding whitespace).",
+        ];
+        yield 'required_unless: space before the field' => [
+            'required_unless: type,company',
+            "Invalid rule 'required_unless: type,company': expects a field name (not empty, no surrounding whitespace) and at least one value.",
+        ];
+        yield 'required_with: space after a comma' => [
+            'required_with:email, phone',
+            "Invalid rule 'required_with:email, phone': expects one or more field names (not empty, no surrounding whitespace).",
+        ];
+        yield 'required_without: no field' => ['required_without', "Invalid rule 'required_without': expects one or more field names (not empty, no surrounding whitespace)."];
         yield 'prohibited_if: no value' => [
             'prohibited_if:type',
-            "Invalid rule 'prohibited_if:type': expects a field and at least one value.",
+            "Invalid rule 'prohibited_if:type': expects a field name (not empty, no surrounding whitespace) and at least one value.",
         ];
         yield 'prohibited_unless: no field' => [
             'prohibited_unless',
-            "Invalid rule 'prohibited_unless': expects a field and at least one value.",
+            "Invalid rule 'prohibited_unless': expects a field name (not empty, no surrounding whitespace) and at least one value.",
         ];
     }
 
@@ -134,6 +154,14 @@ final class ValidatorTest extends TestCase
 
         // `required` fails and ends the field before min:abc would run.
         (new Validator())->validate(['name' => ''], ['name' => 'required|min:abc']);
+    }
+
+    public function testNullableCannotSilentlyIgnoreAParameter(): void
+    {
+        $this->expectException(InvalidRuleException::class);
+        $this->expectExceptionMessage("Invalid rule 'nullable:false' in 'nullable:false|email': expects no parameters.");
+
+        (new Validator())->validate(['email' => ''], ['email' => 'nullable:false|email']);
     }
 
     public function testAbsentFieldIsCheckedByPresenceRulesOnly(): void
@@ -331,6 +359,13 @@ final class ValidatorTest extends TestCase
         $validator = new Validator(['email' => fn (mixed $value): bool => $value === 'admin']);
 
         $this->assertSame([], $validator->validate(['login' => 'admin'], ['login' => 'email']));
+    }
+
+    public function testOverrideCanAcceptParametersTheBuiltInDoesNot(): void
+    {
+        $validator = new Validator(['email' => fn (mixed $value, array $params): bool => $params === ['strict']]);
+
+        $this->assertSame([], $validator->validate(['login' => 'admin'], ['login' => 'email:strict']));
     }
 
     public function testRuleSeesItsFieldAndThePayload(): void

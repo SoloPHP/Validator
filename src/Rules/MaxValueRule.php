@@ -23,6 +23,8 @@ final class MaxValueRule implements RuleInterface, ParameterizedRule
     {
         $number = Value::toNumber($value);
 
-        return $number !== null && $number <= (float)$params[0] ? null : ['rule' => 'max_value', 'params' => $params];
+        return $number !== null && $number <= Value::toNumber($params[0])
+            ? null
+            : ['rule' => 'max_value', 'params' => $params];
     }
 }

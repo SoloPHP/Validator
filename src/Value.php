@@ -44,15 +44,17 @@ final class Value
     }
 
     /**
-     * A finite int, float or numeric string as a float. Null for anything
-     * else: bools, INF and NAN, '1e400' (which overflows to INF).
+     * A finite int, float or numeric string as a number: an int when it is
+     * one within PHP's integer range, so integers compare exactly beyond
+     * 2^53; a float otherwise. Null for anything else: bools, INF and NAN,
+     * '1e400' (which overflows to INF).
      */
-    public static function toNumber(mixed $value): ?float
+    public static function toNumber(mixed $value): int|float|null
     {
         if (!is_numeric($value)) {
             return null;
         }
-        $number = (float)$value;
+        $number = $value + 0;
 
         return is_finite($number) ? $number : null;
     }

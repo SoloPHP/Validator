@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Solo\Validator\Rules;
 
 use Solo\Validator\Field;
+use Solo\Validator\InvalidRuleException;
 use Solo\Validator\ParameterizedRule;
 use Solo\Validator\PresenceRule;
 use Solo\Validator\RuleInterface;
@@ -25,7 +26,11 @@ final class RequiredWithRule implements RuleInterface, PresenceRule, Parameteriz
 
     public function checkParams(array $params): void
     {
-        Params::expectAtLeast(1, 'at least one field', $params);
+        if ($params === [] || array_filter($params, Params::isFieldName(...)) !== $params) {
+            throw InvalidRuleException::invalidParams(
+                'one or more field names (not empty, no surrounding whitespace)'
+            );
+        }
     }
 
     public function validate(mixed $value, array $params, Field $field): ?array

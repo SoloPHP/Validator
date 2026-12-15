@@ -41,14 +41,13 @@ final class Params
     }
 
     /**
-     * @param list<string> $params
-     * @throws InvalidRuleException
+     * Whether a conditional rule can refer to a field by $name: not empty,
+     * and without the whitespace `required_with:email, phone` leaves on the
+     * second name, which no payload key would match.
      */
-    public static function expectAtLeast(int $count, string $expected, array $params): void
+    public static function isFieldName(string $name): bool
     {
-        if (count($params) < $count) {
-            throw InvalidRuleException::invalidParams($expected);
-        }
+        return $name !== '' && trim($name) === $name;
     }
 
     /**

@@ -41,7 +41,7 @@ final class Validator implements ValidatorInterface
     {
         foreach ($rules as $name => $rule) {
             $name = (string)$name;
-            if (self::parse($name) !== [false, [[$name, '', $name]]]) {
+            if ($name === '' || $name === 'nullable' || trim($name) !== $name || strpbrk($name, '|:') !== false) {
                 throw InvalidRuleException::invalidName($name);
             }
             $this->rules[$name] = $rule instanceof RuleInterface
@@ -90,11 +90,26 @@ final class Validator implements ValidatorInterface
      */
     private function compile(string $ruleString): array
     {
-        [$nullable, $segments] = self::parse($ruleString);
+        $nullable = false;
         $chain = [];
         $presenceChain = [];
 
-        foreach ($segments as [$name, $args, $segment]) {
+        // Match Request-Handler's RuleParser: trim each segment and split at the first colon.
+        foreach (explode('|', $ruleString) as $segment) {
+            $segment = trim($segment);
+            if ($segment === '') {
+                continue;
+            }
+            [$name, $args] = explode(':', $segment, 2) + [1 => ''];
+            if ($name === 'nullable') {
+                if ($args !== '') {
+                    $error = InvalidRuleException::invalidParams('no parameters');
+                    throw InvalidRuleException::at($segment, $ruleString, $error);
+                }
+                $nullable = true;
+                continue;
+            }
+
             $rule = $this->rules[$name] ??= self::builtIn($name)
                 ?? throw InvalidRuleException::unknownRule($name, $ruleString);
             $params = match (true) {
@@ -110,9 +125,10 @@ final class Validator implements ValidatorInterface
                 }
             }
 
-            $chain[] = [$rule, $params];
+            $step = [$rule, $params];
+            $chain[] = $step;
             if ($rule instanceof PresenceRule) {
-                $presenceChain[] = [$rule, $params];
+                $presenceChain[] = $step;
             }
         }
 
@@ -121,35 +137,6 @@ final class Validator implements ValidatorInterface
         }
 
         return $this->compiled[$ruleString] = [$nullable, $chain, $presenceChain];
-    }
-
-    /**
-     * Split a rule string the way Request-Handler's RuleParser does: on `|`,
-     * trimmed, skipping empty segments; a rule's name ends at the first `:`.
-     * `nullable` is a flag, not a rule.
-     *
-     * @return array{bool, list<array{string, string, string}>} The flag, and each rule's name, arguments and segment
-     */
-    private static function parse(string $ruleString): array
-    {
-        $nullable = false;
-        $segments = [];
-
-        foreach (explode('|', $ruleString) as $segment) {
-            $segment = trim($segment);
-            if ($segment === '') {
-                continue;
-            }
-
-            [$name, $args] = explode(':', $segment, 2) + [1 => ''];
-            if ($name === 'nullable') {
-                $nullable = true;
-                continue;
-            }
-            $segments[] = [$name, $args, $segment];
-        }
-
-        return [$nullable, $segments];
     }
 
     private static function builtIn(string $name): ?RuleInterface
