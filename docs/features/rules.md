@@ -2,6 +2,8 @@
 
 Complete reference of all built-in validation rules.
 
+Built-in rules listed without parameters reject arguments. For example, `nullable:false` throws `InvalidRuleException`. Omit `nullable` to validate empty strings and arrays.
+
 Rules that read a value as a string — `min`, `max`, `length`, `regex`, `in` — accept a string, an int, a finite float or a `Stringable` object. Any other value (a bool, an array where the rule wants a string, an object without `__toString()`) fails the rule; it never raises a PHP warning.
 
 ## Presence Rules
@@ -46,6 +48,8 @@ For a value the client has to give explicitly even when it is empty: an empty li
 ### required_if
 
 Field must be filled when another field equals one of the given values.
+
+Each field name in a conditional rule must be non-empty and have no whitespace around it: write `required_with:email,phone`, not `required_with:email, phone`. An empty comparison value is allowed. For example, `required_if:type,` matches an empty string in `type`.
 
 ```php
 $rules = [
@@ -290,6 +294,8 @@ $rules = ['quantity' => 'max_value:100'];
 
 A value that is not a number fails the rule with its own error (`min_value` / `max_value`). The parameter must be one finite number.
 
+Integer values and limits within PHP's integer range compare exactly, including integers sent as digit strings. Decimals, scientific notation and integers beyond that range use PHP's floating-point precision.
+
 ---
 
 ## Format Rules
@@ -330,9 +336,9 @@ $rules = [
 ];
 ```
 
-Without a format, `date` accepts an int (a Unix timestamp), a digit string that is one, or a string PHP parses as a date (`'2024-01-15'`, `'next monday'`). It rejects an impossible date (`'2024-02-31'`), digits PHP would read as a time of day (`'1230'`), an empty string and floats.
+Without a format, `date` accepts an int (a Unix timestamp), a digit string that is one, or a string PHP parses as a date (`'2024-01-15'`, `'next monday'`). It rejects an impossible date (`'2024-02-31'`), digits PHP would read as a time of day (`'1230'`), an empty string, a string with a NUL byte and floats.
 
-With a format, the value — a string, or an int read as one — must be written exactly in it: `'2024-1-5'` fails `date:Y-m-d` (use `date:Y-n-j` for unpadded numbers), and impossible dates fail. Formats with parse-only characters (`!`, `|`, `?`, `*`, `#`, `+`) cannot be reproduced, so for them a successful parse is enough. The error is `['rule' => 'date_format', 'params' => [format]]`.
+With a format, the value — a string, or an int read as one — must be written exactly in it: `'2024-1-5'` fails `date:Y-m-d` (use `date:Y-n-j` for unpadded numbers), and impossible dates fail, as does a string with a NUL byte. Formats with parse-only characters (`!`, `|`, `?`, `*`, `#`, `+`) cannot be reproduced, so for them a successful parse is enough. The error is `['rule' => 'date_format', 'params' => [format]]`.
 
 ### uuid
 

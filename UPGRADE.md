@@ -1,3 +1,12 @@
+# Upgrading from 4.3 to 4.4
+
+- Check that Composer can resolve `ext-ctype`, `ext-filter` and `ext-mbstring`. The optional phone library previously supplied an mbstring polyfill in some installations.
+- Remove unused arguments from `nullable`, `required`, `present`, `filled`, `string`, `integer`, `numeric`, `boolean`, `email` and `uuid`. They now throw `InvalidRuleException` for non-empty arguments. Custom overrides still control their own parameters.
+- Check conditional rules for empty field names such as `required_if:,company` or `required_with_all:email,`, and for whitespace around a field name such as `required_with:email, phone`. These now throw `InvalidRuleException`.
+- `min_value` and `max_value` now distinguish adjacent integers above 2^53 within PHP's integer range. A UUID ending in a newline fails validation. Dates containing a NUL byte return a validation error with or without a format.
+
+---
+
 # Upgrading from 4.1 to 4.2
 
 4.2 reads `null` the way 4.0 reads a missing field: a field with no value — absent, or `null` — is checked by presence rules only. A `null` no longer fails `string`, `email`, `min` or any other rule that checks a value. `''`, `[]` and every other value are validated as before.

@@ -3,6 +3,7 @@
 ## Requirements
 
 - PHP 8.3 or higher
+- PHP extensions `ctype`, `filter` and `mbstring`
 - Composer
 
 ## Composer
@@ -19,6 +20,9 @@ composer require solophp/validator
 {
     "require": {
         "php": "^8.3",
+        "ext-ctype": "*",
+        "ext-filter": "*",
+        "ext-mbstring": "*",
         "solophp/contracts": "^1.3"
     }
 }

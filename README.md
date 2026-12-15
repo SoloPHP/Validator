@@ -68,6 +68,7 @@ Upgrading from 3.x? See [UPGRADE.md](UPGRADE.md).
 ## Requirements
 
 - PHP 8.3+
+- PHP extensions `ctype`, `filter` and `mbstring`
 
 ## License
 
